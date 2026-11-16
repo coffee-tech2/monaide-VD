@@ -75,6 +75,20 @@ rules.forEach((rule, index) => {
   }
 });
 
+// Guidage des champs à deux niveaux : le message « il reste à préciser » et la règle de
+// défilement (haut de la question sous l'en-tête) doivent rester en place.
+const simulatorHtml = fs.readFileSync(path.join(root, 'simulateur', 'index.html'), 'utf8');
+const simulatorJs = fs.readFileSync(path.join(root, 'assets', 'js', 'simulator.js'), 'utf8');
+['statut_sejour', 'logement'].forEach((field) => {
+  // Le form-error du bloc est le premier après le select caché du champ ; il doit porter le message partiel.
+  const start = simulatorHtml.indexOf('id="' + field + '"');
+  const errStart = start === -1 ? -1 : simulatorHtml.indexOf('<div class="form-error"', start);
+  const tag = errStart === -1 ? '' : simulatorHtml.slice(errStart, simulatorHtml.indexOf('>', errStart));
+  if (!/data-error-partial="[^"]+"/.test(tag)) errors.push(`simulateur/index.html: message partiel (data-error-partial) manquant pour ${field}`);
+});
+if (!/data-error-partial/.test(simulatorJs)) errors.push('simulator.js: lecture de data-error-partial absente');
+if (!/var distance = rect\.top - topLimit;/.test(simulatorJs)) errors.push('simulator.js: le défilement vers la question suivante doit amener son haut sous l’en-tête');
+
 if (!rules.length) errors.push('Aucune règle simulateur trouvée');
 if (rules[rules.length - 1] && rules[rules.length - 1].id !== 'fallback') {
   errors.push('La règle de fallback devrait rester en dernière position');

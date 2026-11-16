@@ -287,7 +287,9 @@
       var bottomGap = 24;
       var overflow = rect.bottom - (window.innerHeight - bottomGap);
       if (overflow <= 0) return;
-      var distance = Math.min(overflow, rect.top - topLimit);
+      // Amener le haut de la question sous l'en-tête : une question plus haute que
+      // l'écran restait coupée en bas, invisible derrière le bouton « Continuer ».
+      var distance = rect.top - topLimit;
       if (distance <= 0) return;
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var startY = window.pageYOffset;
@@ -763,6 +765,14 @@
     input.setAttribute('aria-invalid', valid ? 'false' : 'true');
     var error = group.querySelector('.form-error');
     if (error) {
+      // Champ à deux niveaux (statut, logement) : si le premier choix est fait mais pas
+      // la précision, le message doit le dire, au lieu de redemander un choix déjà fait.
+      var partialMessage = error.getAttribute('data-error-partial');
+      if (partialMessage) {
+        if (!error.hasAttribute('data-error-full')) error.setAttribute('data-error-full', error.textContent);
+        var baseChosen = fieldId === 'statut_sejour' ? !!selectedValue('statut_sejour_base', '') : (fieldId === 'logement' ? !!selectedValue('logement_base', '') : false);
+        error.textContent = (!valid && baseChosen) ? partialMessage : error.getAttribute('data-error-full');
+      }
       error.style.display = valid ? 'none' : 'block';
       if (valid) error.removeAttribute('role');
       else error.setAttribute('role', 'alert');
